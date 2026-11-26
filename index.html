@@ -98,8 +98,10 @@ summary{cursor:pointer;font-weight:600}summary small{font-weight:400;color:var(-
 
 <section id="p-std" hidden>
 <div class="card"><h2>Tiêu chuẩn theo khách hàng</h2>
-<p class="note">Có hai cách nhập thêm: <b>Nhập từ Excel</b> (đọc các dòng "Mẫu" trong sheet Plan) hoặc <b>Thêm khách hàng</b> rồi gõ mẫu in vào hai ô Date gói, Date thùng. Mẫu viết như trong file Excel: DD, MM, MMM (AUG), YY, YYYY cho ngày; PD là tiền tố NSX; BB, E là tiền tố HSD; HH:MM là giờ; YS là A + mã ca. Mã EXMDDMASPA5 của Mỹ và Canada được giải như sau: EX + tháng (chữ số đầu) + ngày + tháng (chữ số sau) + mã năm sản xuất (2024 Q, 2025 U, 2026 A, 2027 L, 2028 I, 2029 T, 2030 Y, 2031 J, 2032 G, 2033 S) + SP + ca + mã máy. Date thùng không có mã máy.</p>
+<p class="note">Có hai cách nhập thêm: <b>Nhập từ Excel</b> (đọc các dòng "Mẫu" trong sheet Plan) hoặc <b>Thêm khách hàng</b> rồi gõ mẫu in vào hai ô Date gói, Date thùng. Mẫu viết như trong file Excel: DD, MM, MMM (AUG), YY, YYYY cho ngày; PD là tiền tố NSX; BB, E là tiền tố HSD; HH:MM là giờ; YS là A + mã ca; MCS là mã máy (01 đến 07) + ca (A hoặc B), giống 01A. Mã EXMDDMASPA5 của Mỹ và Canada được giải như sau: EX + tháng (chữ số đầu) + ngày + tháng (chữ số sau) + mã năm sản xuất (2024 Q, 2025 U, 2026 A, 2027 L, 2028 I, 2029 T, 2030 Y, 2031 J, 2032 G, 2033 S) + SP + ca + mã máy. Date thùng không có mã máy.</p>
 <div class="row" style="margin-bottom:8px"><button class="btn" id="add" type="button">Thêm khách hàng</button><button class="btn ghost" id="impb" type="button">Nhập từ Excel</button><input type="file" id="imp" accept=".xlsx,.xlsm" hidden></div>
+<div class="row" style="margin-bottom:6px"><button class="btn ghost" id="stdx" type="button">Xuất tiêu chuẩn (standards.json)</button><button class="btn ghost" id="stdi" type="button">Nhập từ file JSON</button><input type="file" id="stdif" accept=".json,application/json" hidden></div>
+<p class="note" id="stds" style="margin-bottom:12px"></p>
 <div id="stdl"></div></div>
 </section>
 
@@ -129,17 +131,18 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const reE=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 const MON=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
 const SEED=[
-{po:"GLFD",name:"GL Food – USA",country:"USA",goi:"EXMDDMASPA5\n01A HH:MM",thung:"EXMDDMASPA\nGL FOOD, USA"},
-{po:"NRID",name:"N-Ridge – USA",country:"USA",goi:"EXMDDMASPA5\n01A HH:MM",thung:"EXMDDMASPA\nN-RIDGE, USA"},
-{po:"UNOF",name:"UNO – Canada",country:"CANADA",goi:"EXMDDMASPA1\n01A HH:MM",thung:"EXMDDMASPA\nUNO, CAN",note:"Chưa có sticker"},
-{po:"AMNO",name:"AMNO – Mongolia",country:"Mongolia",goi:"PDDDMMMYY\nBBDDMMMYY\n01A HH:MM",thung:"PDDDMMMYY\nBBDDMMMYY\nAMNO, MNG"},
-{po:"URCHK",name:"URC HK – Hong Kong",country:"HK",goi:"PD DDMMYYYY\nBB DDMMYYYY\nMCS HH:MM",thung:"PD DDMMYYYY\nBB DDMMYYYY",note:"HSD lùi 1 ngày từ NSX\nIn date thùng 1 mặt"},
-{po:"HAIM",name:"HAIM – Korea",country:"Korea",goi:"EYYYYMMDD\nMCS HH:MM",thung:"EYYYYMMDD\nHAIM, KOR",note:"HSD lùi 1 ngày từ NSX\nIn date thùng 1 mặt"},
-{po:"TREM",name:"Tres Marias – New Zealand",country:"New Zealand",goi:"PD DDMMMYY\nBB DDMMMYY\nMCS HH:MM",thung:"PD DDMMMYY\nBB DDMMMYY\nTRES MARIAS, NZ"},
-{po:"GRAN",name:"Grand Mart – Bahrain",country:"Bahrain",goi:"DDMMMYY BC\nDDMMMYY YS\n01A HH:MM",thung:"DDMMMYY BC\nDDMMMYY YS\nGrand Mart, Bahrain",note:"\"BC\" cố định\n\"AA\": chữ A đầu giữ nguyên, A sau là ca sản xuất (A hoặc B)"},
-{po:"SUNG",name:"Sungar Niumi – PNG",country:"HK",goi:"PD DDMMMYY\nBB DDMMMYY\n01A HH:MM",thung:"PD DDMMMYY\nBB DDMMMYY\nSUNGAR_NIUMI, PNG"},
-{po:"DKSH",name:"DKSH – Singapore",country:"SG",goi:"PD DDMMMYY\nBB DDMMMYY\n01A HH:MM",thung:"Singapore Distributor: DKSH SINGAPORE PTE. LTD.\n151 Lorong Chuan, New Tech Park, Lobby C, #06-03 Singapore 556741\nPD DDMMMYY\nBB DDMMMYY",note:"Chưa có sticker, dán offline"},
-{po:"SHAN",name:"MS Giant – UAE (Dubai)",country:"DUBAI",goi:"DDMMMYY BC\nDDMMMYY YS\n01A HH:MM",thung:"DDMMMYY BC\nDDMMMYY YS\nMS GIANT, UAE",note:"\"BC\" cố định\n\"AA\": chữ A đầu giữ nguyên, A sau là ca sản xuất (A hoặc B)"}];
+{"po": "GLFD", "name": "GL Food – USA", "country": "USA", "goi": "EXMDDMASPA1\nMCS HH:MM", "thung": "EXMDDMASPA\nGL FOOD, USA"},
+{"po": "NRID", "name": "N-Ridge – USA", "country": "USA", "goi": "EXMDDMASPA1\n01A HH:MM", "thung": "EXMDDMASPA\nN-RIDGE, USA"},
+{"po": "UNOF", "name": "UNO – Canada", "country": "CANADA", "goi": "EXMDDMASPA1\nMCS HH:MM", "thung": "EXMDDMASPA\nUNO, CAN", "note": "Chưa có sticker"},
+{"po": "AMNO", "name": "AMNO – Mongolia", "country": "Mongolia", "goi": "PDDDMMMYY\nBBDDMMMYY\n01A HH:MM", "thung": "PDDDMMMYY\nBBDDMMMYY\nAMNO, MNG"},
+{"po": "URCHK", "name": "URC HK – Hong Kong", "country": "HK", "goi": "PD DDMMYYYY\nBB DDMMYYYY\nMCS HH:MM", "thung": "PD DDMMYYYY\nBB DDMMYYYY", "note": "HSD lùi 1 ngày từ NSX\nIn date thùng 1 mặt"},
+{"po": "HAIM", "name": "HAIM – Korea", "country": "Korea", "goi": "EYYYYMMDD\nMCS HH:MM", "thung": "EYYYYMMDD\nHAIM, KOR", "note": "HSD lùi 1 ngày từ NSX\nIn date thùng 1 mặt"},
+{"po": "TREM", "name": "Tres Marias – New Zealand", "country": "New Zealand", "goi": "PD DDMMMYY\nBB DDMMMYY\nMCS HH:MM", "thung": "PD DDMMMYY\nBB DDMMMYY\nTRES MARIAS, NZ"},
+{"po": "GRAN", "name": "Grand Mart – Bahrain", "country": "Bahrain", "goi": "DDMMMYY BC\nDDMMMYY YS\n01A HH:MM", "thung": "DDMMMYY BC\nDDMMMYY YS\nGrand Mart, Bahrain", "note": "\"BC\" cố định\n\"AA\": chữ A đầu giữ nguyên, A sau là ca sản xuất (A hoặc B)"},
+{"po": "SUNG", "name": "Sungar Niumi – PNG", "country": "HK", "goi": "PD DDMMMYY\nBB DDMMMYY\n01A HH:MM", "thung": "PD DDMMMYY\nBB DDMMMYY\nSUNGAR_NIUMI, PNG"},
+{"po": "DKSH", "name": "DKSH – Singapore", "country": "SG", "goi": "PD DDMMMYY\nBB DDMMMYY\nMCS HH:MM", "thung": "Singapore Distributor: DKSH SINGAPORE PTE. LTD. [xuống dòng]\n151 Lorong Chuan, New Tech Park, Lobby C, #06-03 Singapore 556741\nPD DDMMMYY/BB DDMMMYY", "note": "Chưa có sticker, dán offline"},
+{"po": "SHAN", "name": "MS Giant – UAE (Dubai)", "country": "DUBAI", "goi": "DDMMMYY BC\nDDMMMYY YS\n01A HH:MM", "thung": "DDMMMYY BC\nDDMMMYY YS\nMS GIANT, UAE", "note": "\"BC\" cố định\n\"AA\": chữ A đầu giữ nguyên, A sau là ca sản xuất (A hoặc B)"},
+{"po": "AVIP", "name": "AVIP – Taiwan", "country": "TAIWAN", "goi": "EYYYYMMDD\nMCS HH:MM", "thung": "EYYYYMMDD\nAVIP, TW", "note": ""}];
 const mk=s=>({id:"c"+Math.random().toString(36).slice(2,8),po:s.po||"",name:s.name||"Khách hàng mới",country:s.country||"",goi:s.goi||"",thung:s.thung||"",note:s.note||"",minus1:/lùi 1 ngày/i.test(s.note||""),life:12});
 let C=[],H=[];
 try{C=JSON.parse(localStorage.getItem("dateStd")||"[]");H=JSON.parse(localStorage.getItem("dateHist")||"[]")}catch(e){}
@@ -153,6 +156,9 @@ const hsd=(d,c)=>{const h=addM(d,c.life);return c.minus1?new Date(h.getFullYear(
 const nz=s=>String(s).replace(/\s+/g," ").trim().toUpperCase();
 const DP=/^(PD ?|BB ?|EX|E)?((?:YYYY|YY|MMM|MM|DD|[\/.\-])+)(.*)$/;
 function lines(t){let n=0;return String(t||"").replace(/\[xuống dòng\]/g,"").split(/\n/).map(s=>s.trim()).filter(Boolean).map(s=>{
+ const sp=s.match(/^(.*?)\/\s*((?:BB|PD)\b.*)$/);
+ if(sp){const a=sp[1].trim().match(DP),b=sp[2].trim().match(DP);
+  if(a&&b&&/DD|MM|YY/.test(a[2])&&/DD|MM|YY/.test(b[2])){const mp=(q,i)=>{const pre=q[1]||"";return{k:"date",raw:q[0],pre,fmt:q[2],suf:q[3],base:/^PD/.test(pre)?"nsx":pre?"hsd":(i?"hsd":"nsx")}};return{k:"dates",raw:s,p:[mp(a,0),mp(b,1)]}}}
  const m=s.match(DP);
  if(m&&/DD|MM|YY/.test(m[2])){const pre=m[1]||"";return{k:"date",raw:s,pre,fmt:m[2],suf:m[3],base:/^PD/.test(pre)?"nsx":pre?"hsd":(n++?"hsd":"nsx")}}
  if(/HH:MM/.test(s))return{k:"time",raw:s,lit:s.replace("HH:MM","").trim()};
@@ -160,11 +166,11 @@ function lines(t){let n=0;return String(t||"").replace(/\[xuống dòng\]/g,"").
  if(/^EX/.test(s))return{k:"manual",raw:s};
  return{k:"text",raw:s}})}
 const YC={2024:"Q",2025:"U",2026:"A",2027:"L",2028:"I",2029:"T",2030:"Y",2031:"J",2032:"G",2033:"S"};
-function exp(l,c,d,sh){if(l.k==="code"){const y=YC[d.getFullYear()],mm=p2(d.getMonth()+1),dd=p2(d.getDate()),mc=$("#mach").value;if(!y)return{...l,k:"manual"};return{...l,month:mm,day:dd,yc:y,shift:sh,mc,val:"EX"+mm[0]+dd+mm[1]+y+"SP"+sh+(l.mach?(mc||"#"):"")}}if(l.k==="time"&&/^\d{2}[A-Z]$/.test(l.lit)){const mc=$("#mach").value;return{...l,mcode:true,mc,shift:sh,val:(mc?"0"+mc:"##")+sh+" HH:MM"}}if(l.k!=="date")return l;const dt=l.base==="nsx"?d:hsd(d,c);return{...l,date:dt,val:(l.pre+fd(dt,l.fmt)+l.suf.replace("YS","A"+sh)).replace(/\s+/g," ").trim()}}
+function exp(l,c,d,sh){if(l.k==="dates"){const p=l.p.map(q=>exp(q,c,d,sh));return{...l,p,val:p.map(q=>q.val).join("/")}}if(l.k==="code"){const y=YC[d.getFullYear()],mm=p2(d.getMonth()+1),dd=p2(d.getDate()),mc=$("#mach").value;if(!y)return{...l,k:"manual"};return{...l,month:mm,day:dd,yc:y,shift:sh,mc,val:"EX"+mm[0]+dd+mm[1]+y+"SP"+sh+(l.mach?(mc||"#"):"")}}if(l.k==="time"&&(l.lit==="MCS"||/^\d{2}[A-Z]$/.test(l.lit))){const mc=$("#mach").value;return{...l,mcode:true,mc,shift:sh,val:(mc?"0"+mc:"##")+sh+" HH:MM"}}if(l.k!=="date")return l;const dt=l.base==="nsx"?d:hsd(d,c);return{...l,date:dt,val:(l.pre+fd(dt,l.fmt)+l.suf.replace("YS","A"+sh)).replace(/\s+/g," ").trim()}}
 const cur=()=>C.find(c=>c.id===$("#cust").value)||C[0];
 const prod=()=>{const[y,m,d]=($("#pd").value||"").split("-").map(Number);return y?new Date(y,m-1,d):new Date()};
 const expLines=()=>{const c=cur();return c?lines(c[$("#where").value]).map(l=>exp(l,c,prod(),$("#shift").value)):[]};
-const TAG={nsx:"NSX",hsd:"HSD",time:"Giờ",text:"Cố định",code:"Mã EX",manual:"Mã riêng"};
+const TAG={dates:"NSX/HSD",nsx:"NSX",hsd:"HSD",time:"Giờ",text:"Cố định",code:"Mã EX",manual:"Mã riêng"};
 
 function preview(){const c=cur();if(!c)return;const E=expLines(),hash=E.some(e=>((e.k==="code"&&e.mach)||e.mcode)&&!e.mc);const n=[c.note||"",c.minus1&&!/lùi/i.test(c.note||"")?"HSD lùi 1 ngày so với NSX":"",hash?"# = mã máy in (1 đến 9)":""].filter(Boolean).join("\n");$("#ref").innerHTML=esc(E.map(e=>e.val||e.raw).join("\n"))+(n?`<small>${esc(n)}</small>`:"")}
 
@@ -176,6 +182,9 @@ function judge(e,g){
  const G=nz(g);
  if(G.includes("?")){o.ok=null;o.why="Có ký tự không đọc rõ (?), cần kiểm bằng mắt";return o}
  const cf=CONF[G];if(cf!=null&&cf<.9){o.ok=null;o.why=`Độ tin cậy đọc thấp (${Math.round(cf*100)}%), cần kiểm bằng mắt`;return o}
+ if(e.k==="dates"){const ps=g.split("/");if(ps.length!==2){o.why="Cần 2 ngày cách nhau dấu / (chuẩn "+e.val+")";return o}
+  const rs=e.p.map((q,i)=>judge(q,ps[i].trim()));o.ok=rs.every(r=>r.ok===true)?true:rs.some(r=>r.ok===false)?false:null;
+  o.fix=rs.map(r=>r.fix).filter(Boolean).join("; ")||undefined;o.why=rs.map(r=>r.why).filter(Boolean).join("; ");return o}
  if(e.k==="manual"){o.ok=null;o.why="Chưa có quy tắc cho mã này, cần kiểm bằng mắt";return o}
  if(e.k==="code"){if(!/#/.test(e.val)){const lf=loose(G,nz(e.val));if(lf){o.ok=true;o.fix=lf;return o}}const m=G.match(/^EX(\d)(\d\d)(\d)([A-Z])([A-Z]{2})([A-Z])(\d?)$/);if(!m){o.why="Không đọc được mã theo cấu trúc EX + tháng, ngày + năm + SP + ca + máy";return o}
   const er=[],mo=m[1]+m[3],YR=Object.keys(YC).find(k=>YC[k]===m[4]);
@@ -301,7 +310,7 @@ $("#rot").onclick=async()=>{if(!IMG)return;const bm=await createImageBitmap(IMG)
 $("#go").onclick=check;
 ["cust","where","shift","pd","mach"].forEach(i=>$("#"+i).addEventListener("change",preview));
 
-const rec=(t)=>lines(t).map(l=>l.k==="date"?`${l.base==="nsx"?"NSX":"HSD"}: ${l.raw}`:l.k==="time"?"Giờ":l.k==="code"?"Mã EX (tháng, ngày, năm, SP, ca"+(l.mach?", máy)":")"):l.k==="manual"?"⚠ mã riêng, chưa có quy tắc":"chữ cố định").join(" | ")||"Chưa có dòng nào";
+const rec=(t)=>lines(t).map(l=>l.k==="date"?`${l.base==="nsx"?"NSX":"HSD"}: ${l.raw}`:l.k==="dates"?"NSX/HSD trên 1 dòng":l.k==="time"?"Giờ":l.k==="code"?"Mã EX (tháng, ngày, năm, SP, ca"+(l.mach?", máy)":")"):l.k==="manual"?"⚠ mã riêng, chưa có quy tắc":"chữ cố định").join(" | ")||"Chưa có dòng nào";
 function renderCust(){const v=$("#cust").value;$("#cust").innerHTML=C.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");if(C.some(c=>c.id===v))$("#cust").value=v;preview()}
 function renderStd(){$("#stdl").innerHTML=C.map((c,i)=>`<details data-i="${i}"><summary>${esc(c.name)}<small>${esc(c.country)}</small></summary><div class="std">
 <div><label>Tên khách hàng</label><input data-k="name" value="${esc(c.name)}"></div>
@@ -323,12 +332,18 @@ $("#impb").onclick=()=>$("#imp").click();
 $("#imp").onchange=e=>{const f=e.target.files[0];if(!f)return;if(!window.XLSX){msg("Chưa tải được thư viện đọc Excel");return}
  const r=new FileReader();r.onload=()=>{try{
   const wb=XLSX.read(r.result,{type:"array"}),ws=wb.Sheets["Plan"]||wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true});
-  const Hd=rows[0].map(h=>String(h||"").trim()),ix=n=>Hd.indexOf(n),iF=ix("Format"),iP=ix("Customer PO#"),iC=ix("Country"),iG=ix("Date gói"),iT=ix("Date thùng"),iN=ix("Ghi chú");
+  const Hd=rows[0].map(h=>String(h||"").trim()),ix=n=>Hd.indexOf(n),iF=ix("Format"),iP=ix("Customer PO#"),iC=ix("Country"),iG=ix("Date gói"),iT=ix("Date thùng"),iN=ix("Ghi chú"),iD=ix("NSX dự kiến");
   if([iF,iP,iG,iT].some(i=>i<0)){msg("Không thấy các cột Format, Customer PO#, Date gói, Date thùng");return}
-  const seen={};let a=0,u=0;
-  rows.slice(1).forEach(r=>{if(r[iF]!=="Mẫu"||!r[iP])return;const po=String(r[iP]).split("-")[0];if(seen[po])return;seen[po]=1;
+  const nl=t=>String(t||"").replace(/\r\n?/g,"\n").split("\n").map(x=>x.trim()).filter(Boolean).join("\n");
+  const best={},notes={};let a=0,u=0;
+  rows.slice(1).forEach((r,n)=>{if(!r[iP])return;const po=String(r[iP]).split("-")[0];
+   if(iN>=0&&r[iN]&&/lùi 1 ngày|cố định|in date thùng \d mặt|dán offline/i.test(String(r[iN])))(notes[po]=notes[po]||new Set()).add(String(r[iN]).trim());
+   if(r[iF]!=="Mẫu")return;
+   const d=iD>=0?(typeof r[iD]==="number"?r[iD]:(Date.parse(r[iD])||0)):0;
+   if(!best[po]||d>=best[po].d)best[po]={d,r}});
+  Object.entries(best).forEach(([po,{r}])=>{
    const th=String(r[iT]||"").split("\n").map(s=>s.trim()).filter(Boolean),last=th[th.length-1]||"",ctry=r[iC]||"";
-   const s={po,name:/,/.test(last)&&!DP.test(last)?last:po+(ctry?" – "+ctry:""),country:ctry,goi:r[iG]||"",thung:r[iT]||"",note:iN>=0?r[iN]||"":""};
+   const s={po,name:/,/.test(last)&&!DP.test(last)?last:po+(ctry?" – "+ctry:""),country:ctry,goi:nl(r[iG]),thung:nl(r[iT]),note:notes[po]?nl([...notes[po]].join("\n")):""};
    const ex=C.find(x=>x.po===po);
    if(ex){ex.goi=s.goi;ex.thung=s.thung;if(s.note){ex.note=s.note;ex.minus1=/lùi 1 ngày/i.test(s.note)}u++}else{C.push(mk(s));a++}});
   save();renderStd();renderCust();msg(`Đã nhập từ Excel: ${a} khách hàng mới, ${u} cập nhật`)}catch(err){msg("Không đọc được file Excel này")}};
@@ -383,8 +398,31 @@ $("#exp").onclick=async()=>{
  a.href=URL.createObjectURL(b);a.download="date-train-"+new Date().toISOString().slice(0,10)+".zip";document.body.appendChild(a);a.click();a.remove();
  msg("Đã xuất "+all.length+" mẫu")};
 $("#trdel").onclick=async()=>{if(!confirm("Xóa toàn bộ mẫu huấn luyện đã lưu trong trình duyệt này?"))return;try{await dbClr();renderTrn();msg("Đã xóa")}catch(e){msg("Không xóa được")}};
+
+const HAD=!!(()=>{try{return localStorage.getItem("dateStd")}catch(e){return null}})();
+const lsg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lss=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const fixStd=j=>j.customers.map(c=>({...mk(c),...c}));
+function stdStat(){const v=lsg("dateStdVer"),b=lsg("dateStdBase");let t;
+ if(!v)t="Tiêu chuẩn hiện chỉ lưu trên máy này, người khác dùng link chưa thấy. Để chia sẻ: bấm Xuất tiêu chuẩn rồi tải file standards.json lên GitHub, cùng thư mục với index.html.";
+ else t=(b&&JSON.stringify(C)!==b)?"Có chỉnh sửa chưa chia sẻ. Bấm Xuất tiêu chuẩn và tải file standards.json mới lên GitHub để mọi người cùng thấy.":"Tiêu chuẩn đang khớp bản chia sẻ (phiên bản "+v+").";
+ $("#stds").textContent=t}
+async function loadShared(){let j;
+ try{const r=await fetch("standards.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;j=await r.json()}catch(e){return}
+ if(!j||!Array.isArray(j.customers)||!j.customers.length)return;
+ const ver=String(j.version||"");if(!ver||ver===lsg("dateStdVer"))return;
+ const base=lsg("dateStdBase"),dirty=base!==null?JSON.stringify(C)!==base:HAD;
+ if(dirty&&!confirm("Có bản tiêu chuẩn mới được chia sẻ (phiên bản "+ver+"). Dùng bản mới? Tiêu chuẩn đang có trên máy này sẽ bị thay thế."))return;
+ C=fixStd(j);save();lss("dateStdVer",ver);lss("dateStdBase",JSON.stringify(C));renderStd();renderCust();stdStat();msg("Đã cập nhật tiêu chuẩn mới được chia sẻ ("+C.length+" khách hàng)")}
+$("#stdx").onclick=()=>{const ver=new Date().toISOString(),b=new Blob([JSON.stringify({version:ver,customers:C},null,1)],{type:"application/json"}),a=document.createElement("a");
+ a.href=URL.createObjectURL(b);a.download="standards.json";document.body.appendChild(a);a.click();a.remove();
+ lss("dateStdVer",ver);lss("dateStdBase",JSON.stringify(C));stdStat();msg("Đã xuất standards.json. Tải file này lên GitHub, cùng thư mục với index.html.")};
+$("#stdi").onclick=()=>$("#stdif").click();
+$("#stdif").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{const j=JSON.parse(r.result);if(!Array.isArray(j.customers)||!j.customers.length)throw 0;C=fixStd(j);save();renderStd();renderCust();stdStat();msg("Đã nhập "+C.length+" khách hàng từ file")}catch(err){msg("File không đúng định dạng standards.json")}};
+ r.readAsText(f);e.target.value=""};
+setInterval(stdStat,1500);
 const n=new Date();$("#pd").value=n.getFullYear()+"-"+p2(n.getMonth()+1)+"-"+p2(n.getDate());
-renderCust();renderStd();renderHis();
+renderCust();renderStd();renderHis();stdStat();loadShared();
 </script>
 </body>
 </html>
